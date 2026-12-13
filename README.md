@@ -12,7 +12,7 @@ Browser-based tool to design and simulate a solar-charged LFP battery pack (base
 ## Run
 Open `index.html` in a browser (internet needed for three.js and fonts). No build step.
 
-## Data (`data/sam/`, exported from NREL SAM)
+## Data (`sam_data/`, exported from NREL SAM)
 | File | Contents |
 |---|---|
 | `sam_hourly_pv_power.csv` | Hourly PV output, 8760 rows (kW) |
