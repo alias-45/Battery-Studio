@@ -2,8 +2,6 @@
 
 Browser-based tool to design and simulate a solar-charged LFP battery pack (base design: 4S5P, 12.8 V, 30 Ah, 384 Wh).
 
-Team **Byte Me If You Can**: Anjali Bisht and Siddheshwari Sahu (Teliport Season 4).
-
 ## Features
 - 3D pack view, pack circuit and circuit lab
 - 24-hour electrical, SOC, thermal and cost simulation
