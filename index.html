@@ -1,0 +1,544 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* External reference validation module */
+.validation-panel{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px;grid-column:1/-1}
+.validation-panel h2{margin:0 0 8px;font:700 18px var(--f-head)}
+.validation-grid{display:grid;grid-template-columns:minmax(220px,1fr) minmax(280px,1.5fr);gap:12px;align-items:start}
+.validation-controls{display:flex;flex-direction:column;gap:8px}
+.validation-controls input,.validation-controls select,.validation-controls button{font:inherit;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:7px;padding:8px}
+.validation-controls button{cursor:pointer;background:var(--accent);color:#fff;border:0;font-weight:600}
+.validation-metrics{display:grid;grid-template-columns:repeat(2,minmax(110px,1fr));gap:8px}
+.validation-metric{background:var(--panel2);padding:9px;border-radius:8px}
+.validation-metric small{display:block;color:var(--muted);font-size:11px}
+.validation-metric b{font-family:var(--f-mono);font-size:16px}
+.validation-chart{width:100%;height:230px;display:block;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+.validation-note{font-size:12px;color:var(--muted);line-height:1.4}
+@media(max-width:900px){.validation-grid{grid-template-columns:1fr}}
+
+</style></head><body>
+<title>Battery Design Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+/* Layout: dark command bar on top, three-column workspace (inputs | live 3D pack | results), constraint strip below. */
+:root{
+  --f-head:'Archivo','Arial Narrow',system-ui,sans-serif;
+  --f-body:'IBM Plex Sans',system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --bg:#d8e5f4; --panel:#f6f9fd; --panel2:#e7eff9; --line:#c6d6ea; --ink:#0f2747; --muted:#566d8c;
+  --head:#0b2a55; --head-ink:#eaf2ff; --accent:#1c6ee0; --accent-ink:#ffffff; --accent-soft:#dbe8fb;
+  --sun:#f0a219; --good:#12905a; --good-bg:#dcf4e8; --warn:#b97d00; --bad:#cf3a34; --bad-bg:#fbe1df;
+  --sky1:#7fbcf1; --sky2:#d4eaf9; --ground:#5f8660; --glass:rgba(12,32,62,.8); --glass-ink:#eaf2ff;
+  --c-a:#e53935; --c-b:#1c6ee0; --c-c:#12905a; --shadow:0 1px 2px rgba(11,42,85,.12),0 6px 18px rgba(11,42,85,.08);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#06101e; --panel:#0e1e34; --panel2:#142943; --line:#21395b; --ink:#e2ecfa; --muted:#8aa2c3;
+  --head:#050d19; --accent:#4a92ff; --accent-soft:#16305a; --good:#3cc98a; --good-bg:#12382b; --warn:#e6b13a; --bad:#ff6b63; --bad-bg:#43191a;
+  --sky1:#07142a; --sky2:#1b3860; --ground:#20402f; --glass:rgba(4,12,26,.82); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#06101e; --panel:#0e1e34; --panel2:#142943; --line:#21395b; --ink:#e2ecfa; --muted:#8aa2c3;
+  --head:#050d19; --accent:#4a92ff; --accent-soft:#16305a; --good:#3cc98a; --good-bg:#12382b; --warn:#e6b13a; --bad:#ff6b63; --bad-bg:#43191a;
+  --sky1:#07142a; --sky2:#1b3860; --ground:#20402f; --glass:rgba(4,12,26,.82); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.4;
+  padding-block:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.app{max-width:1760px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding-block:12px}
+
+/* header */
+.top{display:flex;align-items:center;gap:16px;background:var(--head);color:var(--head-ink);border-radius:10px;padding:10px 14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand h1{font:700 24px/1 var(--f-head);font-stretch:85%;margin:0;letter-spacing:.01em;white-space:nowrap}
+.steps{display:flex;gap:4px;flex:1;justify-content:center;flex-wrap:wrap}
+.steps button{background:transparent;border:0;color:inherit;opacity:.8;padding:9px 14px;border-radius:8px;font:600 14px var(--f-head);display:flex;gap:7px;align-items:center}
+.steps button i{font-style:normal;font-family:var(--f-mono);font-size:12px;opacity:.7}
+.steps button:hover{background:rgba(255,255,255,.08);opacity:1}
+.steps button[aria-current="true"]{background:var(--accent);color:#fff;opacity:1}
+.tools{display:flex;gap:8px;align-items:center;position:relative}
+.tools button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:8px;color:inherit;padding:8px 12px;display:flex;gap:8px;align-items:center;font-weight:500}
+.tools button.icon{padding:8px 10px;font-weight:600}
+.tools button:hover{background:rgba(255,255,255,.16)}
+
+/* workspace */
+.grid{display:grid;grid-template-columns:340px minmax(0,1fr) 390px;gap:12px;align-items:stretch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.panel>h2{margin:0;background:var(--head);color:var(--head-ink);font:700 18px/1 var(--f-head);font-stretch:88%;padding:13px 14px;display:flex;align-items:center;gap:8px}
+.tabs{display:flex;gap:4px;padding:8px 10px 0;border-bottom:1px solid var(--line)}
+.tabs{flex-wrap:wrap}
+.tabs button{border:0;background:transparent;padding:8px 10px;border-radius:7px 7px 0 0;color:var(--muted);font-weight:500;font-size:13px}
+.tabs button[aria-selected="true"]{background:var(--accent);color:#fff}
+.tabs button:not([aria-selected="true"]):hover{background:var(--panel2)}
+.pane{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.pane[hidden]{display:none}
+.group{font:700 15px var(--f-head);margin:6px 0 0;display:flex;justify-content:space-between;align-items:baseline}
+.group small{font:400 12px var(--f-body);color:var(--muted)}
+.fld{display:grid;grid-template-columns:1fr 112px;gap:8px;align-items:center}
+.fld span{color:var(--ink)}
+.fld input,.fld select{width:100%;height:36px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);padding:0 10px;font-family:var(--f-mono);font-size:14px}
+.fld select{font-family:var(--f-body)}
+.fld input:focus,.fld select:focus{border-color:var(--accent)}
+hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+.btn{height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-weight:600;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;height:48px;font:700 17px var(--f-head)}
+.btn.primary:hover{filter:brightness(1.08)}
+.hint{color:var(--muted);font-size:12.5px;margin:0}
+.spec{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px}
+.spec dt{color:var(--muted)} .spec dd{margin:0;text-align:right}
+
+/* 3D view */
+.view{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);min-height:560px;box-shadow:var(--shadow);
+  background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 52%,var(--ground) 53%,color-mix(in srgb,var(--ground) 70%,#000) 100%);touch-action:none}
+.view.drop{outline:3px dashed var(--accent);outline-offset:-6px}
+#sun{position:absolute;width:150px;height:150px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(circle,#fff8d8 0 14%,rgba(255,226,140,.75) 22%,rgba(255,226,140,0) 68%)}
+#night{position:absolute;inset:0;background:#030a1a;pointer-events:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#gl:active{cursor:grabbing}
+.glass{position:absolute;background:var(--glass);color:var(--glass-ink);border-radius:10px;padding:10px 14px;backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.1)}
+.glass h3{margin:0 0 6px;font:600 14px var(--f-head);display:flex;gap:6px;align-items:center}
+#info{left:14px;top:14px;min-width:230px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:13px}
+#info dt{opacity:.7} #info dd{margin:0;text-align:right}
+#simtime{left:50%;top:14px;transform:translateX(-50%);width:min(300px,calc(100% - 520px));min-width:230px}
+.simrow{display:flex;align-items:center;gap:12px}
+#play{width:38px;height:38px;border-radius:50%;border:0;background:var(--accent);color:#fff;flex:none;display:grid;place-items:center}
+#tslider{flex:1;min-width:0;accent-color:var(--accent)}
+#tlabel{font-size:13px;white-space:nowrap}
+#legend{right:14px;top:14px;width:150px}
+#legend .bar{display:flex;gap:8px;height:128px;margin-top:4px}
+#legend .ramp{width:14px;border-radius:3px;background:linear-gradient(0deg,#0030ff,#00c8ff,#20e040,#f5e615,#ff2a00)}
+#legend .tk{display:flex;flex-direction:column;justify-content:space-between;font-size:12px;font-family:var(--f-mono)}
+#views{left:14px;top:50%;transform:translateY(-50%);padding:6px;display:flex;flex-direction:column;gap:4px}
+#views button{background:transparent;border:0;color:inherit;border-radius:8px;padding:10px 14px 10px 10px;text-align:left;display:flex;gap:10px;align-items:center;font-size:13.5px;min-width:112px}
+#views button:hover{background:rgba(255,255,255,.1)}
+#views button[aria-pressed="true"]{background:var(--accent)}
+#live{left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;padding:8px 16px;font-size:13px;white-space:nowrap}
+#live b{font-family:var(--f-mono);font-weight:500}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
+#nogl{position:absolute;inset:0;display:none;place-items:center;color:var(--ink);text-align:center;padding:24px}
+
+#schwrap{position:absolute;inset:0;overflow:auto;display:none}
+#sch{display:block;width:100%;height:100%;min-width:860px;min-height:540px}
+.view.circuit{background:var(--panel)}
+#modes{left:14px;bottom:14px;padding:5px;display:flex;gap:4px}
+#modes button{background:transparent;border:0;color:inherit;border-radius:7px;padding:8px 12px;font-size:13px}
+#modes button[aria-pressed="true"],#schsrc button[aria-pressed="true"]{background:var(--accent)}
+#schsrc{left:14px;top:14px;padding:5px;display:none;gap:4px;flex-wrap:wrap;max-width:calc(50% - 165px)}
+#schsrc button{background:transparent;border:0;color:inherit;border-radius:7px;padding:8px 12px;font-size:13px}
+#schsrc #schApply{background:var(--sun);color:#111;font-weight:600}
+#schsrc #schApply[hidden]{display:none}
+#edit{right:14px;top:84px;width:262px;display:none;flex-direction:column;gap:8px}
+#edit input[type=number]{width:78px;height:30px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:inherit;padding:0 6px;font-family:var(--f-mono)}
+#edit input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+#edit .x{position:absolute;right:8px;top:6px;background:transparent;border:0;color:inherit;font-size:18px}
+#labwrap{position:absolute;inset:0;display:none;flex-direction:column;gap:8px;padding:10px;background:var(--panel);color:var(--ink)}
+.view.lab{min-height:800px;touch-action:auto}
+.labbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:13px}
+.labbar .sep{width:1px;align-self:stretch;background:var(--line)}
+.lb{height:32px;padding:0 11px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.lb[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}
+.lb:hover{border-color:var(--accent)}
+.labbar select,.labbar input[type=text]{height:32px;border:1px solid var(--line);border-radius:7px;background:var(--panel);padding:0 8px;color:var(--ink)}
+.labbar input[type=text]{width:72px;font-family:var(--f-mono)}
+.labbar input[type=range]{width:150px;accent-color:var(--accent)}
+.labmain{display:flex;gap:8px;flex:1;min-height:0}
+#labPal{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:2px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:5px;overflow-y:auto;width:136px;flex:none}
+#labPal button{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid transparent;background:transparent;border-radius:8px;padding:3px 1px;font-size:10.5px;line-height:1.15;color:var(--ink);flex:none}
+#labPal button:hover{border-color:var(--accent)}
+#labPal button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.labcw{position:relative;flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+#lab{display:block;width:100%;height:100%;touch-action:none}
+#labProps{position:absolute;right:10px;top:10px;width:256px;background:var(--glass);color:var(--glass-ink);border-radius:10px;padding:10px 12px;display:none;flex-direction:column;gap:7px;font-size:13px}
+#labProps h3{margin:0;font:700 14px var(--f-head)}
+.pf{display:grid;grid-template-columns:1fr 84px 18px;gap:6px;align-items:center}
+.pf input{height:28px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:inherit;padding:0 6px;font-family:var(--f-mono);width:100%}
+.pf i{font-style:normal;opacity:.7;font-size:12px}
+.pbtn{display:flex;gap:6px;flex-wrap:wrap}
+.pbtn button{height:28px;padding:0 9px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:inherit;font-size:12px}
+.labscope{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);gap:8px;height:176px;flex:none;min-height:0}
+.labscope canvas{width:100%;height:100%;min-height:0;display:block;background:var(--panel2);border:1px solid var(--line);border-radius:10px}
+#labMsg{font-size:12.5px;color:var(--muted);min-height:18px}
+#labMsg.warn{color:var(--warn)} #labMsg.bad{color:var(--bad)}
+/* results */
+.res-tab{display:flex;flex-direction:column;gap:12px}
+.res-tab[hidden]{display:none!important}
+.crow>div{min-width:0}
+.card{background:var(--panel2);border-radius:8px;padding:10px 12px;min-width:0}
+.card h4{margin:0 0 6px;font:700 14px var(--f-head);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h4 span{font:400 11.5px var(--f-body);color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.card h4 span i{font-style:normal;display:inline-flex;align-items:center;gap:4px}
+canvas.ch{display:block;width:100%;height:150px}
+canvas.hm{display:block;width:100%;height:190px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:var(--panel2);border-radius:8px;padding:8px 10px}
+.stat small{display:block;color:var(--muted);font-size:11.5px}
+.stat b{font:500 17px var(--f-mono)}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:grid;grid-template-columns:90px 1fr 72px;gap:8px;align-items:center;font-size:13px}
+.bar-row .tr{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar-row .tr i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.bar-row .v{text-align:right}
+
+/* bottom strip */
+.bottom{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) 390px;gap:12px;align-items:stretch}
+.chead{margin:0;padding:12px 14px 0;font:700 16px var(--f-head);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{font:600 12px var(--f-body);padding:4px 10px;border-radius:999px;background:var(--good-bg);color:var(--good);white-space:nowrap}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+#ctabs{display:flex;gap:6px;padding:10px 14px 0;flex-wrap:wrap}
+#ctabs button{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:6px 14px;font-size:13px}
+#ctabs button[aria-selected="true"]{background:var(--accent);border-color:transparent;color:#fff}
+#cards{display:flex;gap:10px;padding:12px 14px 14px;overflow-x:auto}
+.cc{flex:0 0 118px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;cursor:grab}
+.cc.on{border-color:var(--accent);background:var(--accent-soft)}
+.cc svg{width:56px;height:56px}
+.cc .n{font-weight:600;font-size:13px;line-height:1.15}
+.cc .p{font-size:11.5px;color:var(--muted)}
+.cc button{margin-top:4px;border:0;background:transparent;font-weight:600;color:var(--accent);padding:4px 6px;border-radius:6px;width:100%}
+.cc button:hover{background:var(--accent-soft)}
+.rows{display:flex;flex-direction:column;padding:6px 14px 12px}
+.rows>div:not(.crow){display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.rows>div:last-child{border:0}
+.crow{border-bottom:1px solid var(--line)}
+.rows span{color:var(--muted)}
+.rows b{font-weight:500}
+.crow{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:6px 0}
+.crow svg{width:20px;height:20px}
+.crow small{color:var(--muted);display:block;font-size:11.5px;line-height:1.2}
+.crow .ok{color:var(--good);font-weight:600} .crow .no{color:var(--bad);font-weight:600}
+.actions{display:flex;flex-direction:column;gap:10px;padding:14px;justify-content:center;height:100%}
+#status{min-height:34px;font-size:12.5px;color:var(--muted);margin:0}
+
+/* modals */
+.modal{position:fixed;inset:0;background:rgba(3,10,22,.6);display:grid;place-items:center;padding:16px;z-index:50}
+.modal[hidden]{display:none}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:980px;width:100%;max-height:calc(100% - 8px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:var(--head);color:var(--head-ink);position:sticky;top:0}
+.sheet header h2{margin:0;font:700 20px var(--f-head);font-stretch:88%}
+.sheet header button{background:transparent;border:0;color:inherit;font-size:22px;line-height:1;padding:4px 10px;border-radius:6px}
+.sheet .body{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14px}
+.sheet h3{margin:0;font:700 16px var(--f-head)}
+.cmp{display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr));font-size:13.5px;min-width:640px}
+.cmp>div{padding:8px 10px;border-bottom:1px solid var(--line)}
+.cmp .h{font:700 15px var(--f-head);display:flex;gap:8px;align-items:center}
+.cmp .lab{color:var(--muted)}
+.cmp .best{color:var(--good);font-weight:600}
+.cmp .sel{background:var(--accent-soft)}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.scroll-x{overflow-x:auto}
+.slotbtns{display:flex;gap:6px;flex-wrap:wrap}
+.slotbtns button{height:32px;font-size:12.5px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);padding:0 10px}
+.slotbtns button:hover{border-color:var(--accent)}
+.adv{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+#settings{position:absolute;right:0;top:calc(100% + 8px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:14px;width:270px;z-index:20;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#settings[hidden]{display:none}
+#settings .fld{grid-template-columns:1fr 90px}
+
+@media (max-width:1380px){
+  .grid{grid-template-columns:320px minmax(0,1fr)}
+  .results{grid-column:1/-1}
+  .bottom{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bottom .comps{grid-column:1/-1}
+  .results .res-tab{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+}
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .view{min-height:480px;order:-1}
+  #simtime{position:absolute;left:14px;right:14px;top:auto;bottom:60px;transform:none;width:auto}
+  #info{display:none}
+  #legend{top:14px}
+  #views{top:14px;transform:none;flex-direction:row;left:14px}
+  #modes{bottom:auto;top:70px}
+  #schsrc{max-width:calc(100% - 28px);top:64px}
+  .labmain{flex-direction:column}
+  #labPal{display:flex;flex-direction:row;width:auto;overflow-x:auto;overflow-y:hidden}
+  .labcw{min-height:360px}
+  .labscope{grid-template-columns:1fr;height:320px}
+  .view.lab{min-height:1060px}
+  #views button{min-width:0;padding:8px}
+  #views button span{display:none}
+  #live{bottom:10px;gap:10px;font-size:12px}
+  .steps{justify-content:flex-start}
+}
+@media (max-width:600px){
+  .bottom{grid-template-columns:1fr}
+  #legend{display:none}
+  .brand h1{font-size:20px}
+  .steps button{padding:8px 9px;font-size:13px}
+  .cmp{min-width:560px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="6" y="9" width="20" height="17" rx="3" fill="none" stroke="#7fb5ff" stroke-width="2"/><rect x="26" y="14" width="3" height="7" rx="1" fill="#7fb5ff"/><path d="M17 11l-5 8h4l-1 6 6-9h-4z" fill="#f0a219"/></svg>
+      <h1>Battery Design Studio</h1>
+    </div>
+    <nav class="steps" id="steps" aria-label="Workflow">
+      <button data-step="setup" aria-current="true"><i>1</i>Setup</button>
+      <button data-step="design"><i>2</i>Design</button>
+      <button data-step="simulate"><i>3</i>Simulate</button>
+      <button data-step="compare"><i>4</i>Compare</button>
+      <button data-step="results"><i>5</i>Results</button>
+      <button data-step="decide"><i>6</i>Decide</button>
+    </nav>
+    <div class="tools">
+      <button id="modeBtn" title="Switch day and night look"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="#f0a219"/><g stroke="#f0a219" stroke-width="1.6" stroke-linecap="round"><path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4 4l1.6 1.6M14.4 14.4L16 16M16 4l-1.6 1.6M5.6 14.4L4 16"/></g></svg><span id="modeLabel">Solar Mode</span></button>
+      <button class="icon" id="gearBtn" aria-label="Settings" aria-expanded="false">⚙</button>
+      <button class="icon" id="helpBtn" aria-label="How the model works">?</button>
+      <div id="settings" hidden>
+        <label class="fld"><span>Playback speed</span><select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+        <label class="fld"><span>Cell temp limit (°C)</span><input type="number" id="tlim" value="55" min="35" max="80"></label>
+        <p class="hint">Playback at 1× runs a full day in about 10 seconds.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="panel inputs" id="inputs">
+      <h2>Inputs &amp; Configuration</h2>
+      <div class="tabs" role="tablist" id="itabs">
+        <button role="tab" aria-selected="true" data-p="load">Load &amp; Solar</button>
+        <button role="tab" aria-selected="false" data-p="pack">Cell &amp; Pack</button>
+        <button role="tab" aria-selected="false" data-p="env">Environment</button>
+        <button role="tab" aria-selected="false" data-p="circuit">Circuit</button>
+      </div>
+      <div class="pane" data-pane="load">
+        <div class="group">Load requirement</div>
+        <label class="fld"><span>Load power (W)</span><input type="number" data-k="P" min="1" max="500" step="1"></label>
+        <label class="fld"><span>Runtime (h)</span><input type="number" data-k="hours" min="1" max="24" step="0.5"></label>
+        <label class="fld"><span>Load starts at (h)</span><input type="number" data-k="start" min="0" max="23" step="1"></label>
+        <hr>
+        <div class="group">Solar charging</div>
+        <label class="fld"><span>Solar input source</span><select id="solarMode"><option value="builtin">Built-in half-sine (06:00–18:00)</option><option value="sam" disabled>SAM imported hourly profile</option></select></label>
+        <label class="fld"><span>AC load (W, via inverter, max 180)</span><input type="number" data-k="Pac" min="0" max="180" step="10"></label>
+        <label class="fld"><span>PV rated power (W) · built-in</span><input type="number" data-k="Ppv" min="0" max="700" step="10"></label>
+        <div id="samSolarImport" class="validation-controls" style="border:1px solid var(--line);padding:9px;border-radius:8px;margin:8px 0">
+          <label for="samSolarCsv">SAM hourly generation CSV</label><input type="file" id="samSolarCsv" accept=".csv,text/csv" />
+          <small class="validation-note">Upload SAM export containing “System power generated (kW)”. This drives charging in SAM mode; it is not a reference SOC file.</small>
+          <label for="samSolarDay">Profile day (1–365; 0 = annual average day)</label><input type="number" id="samSolarDay" min="0" max="365" step="1" value="0" disabled />
+          <label for="samSolarCol">Power output column</label><select id="samSolarCol" disabled><option>Upload SAM CSV</option></select>
+          <label for="samChgEff">AC-to-battery charging efficiency (%)</label><input type="number" id="samChgEff" min="50" max="100" step="1" value="95" disabled />
+          <label for="samPvScale">PV scale factor (multiplies SAM kW; size the PV to this pack)</label><input type="number" id="samPvScale" min="0.0001" step="any" value="1" />
+          <label><input type="checkbox" id="samSeq" /> Simulate consecutive real days from the profile day (day 0 = day 1)</label>
+          <label for="samSeqDays">Number of consecutive days (1–30)</label><input type="number" id="samSeqDays" min="1" max="30" step="1" value="3" />
+          <label for="samViewDay">Day shown in charts, 3D view and stats (0 = last simulated day)</label><input type="number" id="samViewDay" min="0" max="30" step="1" value="0" />
+          <div class="validation-note" id="samSolarMsg">SAM mode is inactive. Built-in solar model remains the default.</div>
+          <div class="validation-note" id="samSolarSummary" style="display:none"></div>
+        </div>
+        <label class="fld"><span>Ambient temperature (°C)</span><input type="number" data-k="Tamb" min="-10" max="50" step="1"></label>
+        <label class="fld"><span>Max DoD (%)</span><input type="number" data-k="dod" min="20" max="100" step="5"></label>
+        <label class="fld"><span>Target budget (₹)</span><input type="number" data-k="budget" min="500" max="100000" step="100"></label>
+        <hr>
+        <div class="group">Pack configuration</div>
+        <label class="fld"><span>Series cells (N<sub>s</sub>)</span><select data-k="Ns" id="selNs"></select></label>
+        <label class="fld"><span>Parallel cells (N<sub>p</sub>)</span><select data-k="Np" id="selNp"></select></label>
+        <button class="btn" id="autosize">Auto-size for this load</button>
+      </div>
+      <div class="pane" data-pane="pack" hidden>
+        <div class="group">Cell chemistry</div>
+        <label class="fld"><span>Cell type</span><select data-k="cell" data-str id="selCell"><option value="lfp20">LFP 20 Ah (reference)</option></select></label>
+        <dl class="spec" id="cellSpec"></dl>
+        <hr>
+        <div class="group">Pack layout <small id="layoutNote"></small></div>
+        <p class="hint">Drag a part from the component tray onto the 3D view, or use its Add button. Parts change cost, mass, heat flow and protection limits.</p>
+        <label class="fld"><span>Max DoD (%)</span><input type="number" data-k="dod" min="20" max="100" step="5"></label>
+      </div>
+      <div class="pane" data-pane="circuit" hidden>
+        <div class="group">Cell equivalent circuit</div>
+        <label class="fld"><span>R0 factor (× cell DC R)</span><input type="number" data-k="r0x" min="0.5" max="3" step="0.1"></label>
+        <label class="fld"><span>R1 polarization (mΩ)</span><input type="number" data-k="r1" min="1" max="30" step="0.5"></label>
+        <label class="fld"><span>C1 polarization (F)</span><input type="number" data-k="c1" min="100" max="20000" step="100"></label>
+        <hr>
+        <div class="group">Pack circuit</div>
+        <label class="fld"><span>Fuse F1</span><select data-k="hasFuse"><option value="1">Fitted</option><option value="0">Not fitted</option></select></label>
+        <label class="fld"><span>Shunt resistor</span><select data-k="hasShunt"><option value="1">Fitted</option><option value="0">Not fitted</option></select></label>
+        <label class="fld"><span>Bus capacitor</span><select data-k="hasCap"><option value="1">Fitted</option><option value="0">Not fitted</option></select></label>
+        <label class="fld"><span>Shunt resistor Rs (mΩ)</span><input type="number" data-k="rsh" min="0.5" max="10" step="0.5"></label>
+        <label class="fld"><span>Fuse F1 (A)</span><input type="number" data-k="fuse" min="5" max="100" step="1"></label>
+        <label class="fld"><span>Bus capacitor (mF)</span><input type="number" data-k="cbus" min="0.1" max="50" step="0.1"></label>
+        <label class="fld"><span>Precharge resistor (Ω)</span><input type="number" data-k="rpre" min="0" max="100" step="1"></label>
+        <label class="fld"><span>Balancing resistors</span><select data-k="bal"><option value="1">Fitted</option><option value="0">Not fitted</option></select></label>
+        <label class="fld"><span>Balancing R (Ω)</span><input type="number" data-k="rbal" min="10" max="200" step="1"></label>
+        <button class="btn" id="toCircuit">Open pack circuit view</button>
+        <button class="btn" id="toLab">Draw your own circuit (Circuit Lab)</button>
+        <p class="hint">In the circuit view, click any resistor, capacitor, fuse, the load or the solar panel to edit it. Balancing needs a BMS.</p>
+      </div>
+      <div class="pane" data-pane="env" hidden>
+        <div class="group">Site conditions</div>
+        <label class="fld"><span>Peak sunlight (W/m²)</span><input type="number" data-k="irr" min="200" max="1200" step="50"></label>
+        <label class="fld"><span>Pack mounting</span><select data-k="mount"><option value="0">Shaded (deck model)</option><option value="1">Open sun</option><option value="0.5">Partial shade</option><option value="0.15">Shaded</option></select></label>
+        <label class="fld"><span>Airflow</span><select data-k="wind"><option value="0">Still air</option><option value="1">Light breeze</option><option value="2">Windy</option></select></label>
+        <label class="fld"><span>Starting charge (%)</span><input type="number" data-k="soc0" min="5" max="100" step="5"></label>
+        <p class="hint">The model runs four days back to back and shows the last one, so the battery reaches a steady daily pattern before you read the results.</p>
+      </div>
+    </section>
+
+    <section class="view" id="view" aria-label="3D pack view">
+      <div id="sun"></div>
+      <canvas id="gl"></canvas>
+      <div id="night"></div>
+      <div id="schwrap"><canvas id="sch" aria-label="Circuit schematic with live currents and voltages"></canvas></div>
+      <div id="labwrap">
+        <div class="labbar">
+          <button class="lb" data-m="3d">← 3D Pack</button><button class="lb" data-m="circuit">Pack Circuit</button><span class="sep"></span>
+          <button class="lb" data-tool="select" aria-pressed="true">Select</button><button class="lb" data-tool="wire" aria-pressed="false">Wire</button><button class="lb" data-tool="probe" aria-pressed="false">Probe</button>
+          <button class="lb" id="labRot">Rotate</button><button class="lb" id="labDel">Delete</button><button class="lb" id="labUndo">Undo</button><span class="sep"></span>
+          <select id="labTpl" aria-label="Start from a template"><option value="">Start from…</option><option value="blank">Blank grid</option><option value="rc">RC charging</option><option value="thev">Cell with load (Thevenin)</option><option value="solar">Solar charging with diode</option><option value="pack">My pack design</option></select>
+          <label>Duration <input type="text" id="labT" inputmode="decimal"> s</label><span class="sep"></span>
+          <button class="lb" id="labRun">▶ Run</button><input type="range" id="labSlider" min="0" max="1000" value="0" aria-label="Simulation time"><span id="labTime" class="num"></span><button class="lb" id="labClear">Clear</button><span class="sep"></span><button class="lb" id="labLive" aria-pressed="true" title="While on, every edit in the Circuit Lab updates the pack design, the Pack Circuit view and the 3D pack">Live link to pack</button><button class="lb" id="labApply" title="Use the values in this drawing for the pack design">Apply to pack</button><button class="lb" id="labShow">Show in Pack Circuit</button>
+        </div>
+        <div class="labmain"><div id="labPal"></div><div class="labcw"><canvas id="lab" aria-label="Circuit drawing grid"></canvas><div id="labProps"></div></div></div>
+        <div class="labscope"><canvas id="scV" aria-label="Voltage waveforms"></canvas><canvas id="scI" aria-label="Current waveforms"></canvas></div>
+        <div id="labMsg" aria-live="polite"></div>
+      </div>
+      <div id="nogl"><div><b>3D view needs WebGL.</b><br>The simulation, charts and constraint checks still work.</div></div>
+      <div class="glass" id="info"><h3>Design Info</h3><dl id="infoDl"></dl></div>
+      <div class="glass" id="simtime">
+        <h3>Simulation Time</h3>
+        <div class="simrow"><button id="play" aria-label="Play or pause"><svg id="playIco" width="16" height="16" viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="#fff"/></svg></button>
+          <input type="range" id="tslider" min="0" max="24" step="0.05" value="12" aria-label="Simulation time"><span id="tlabel" class="num"></span></div>
+      </div>
+      <div class="glass" id="legend"><h3>Cell Temperature (°C)</h3><div class="bar"><div class="ramp"></div><div class="tk"><span>60</span><span>50</span><span>40</span><span>30</span></div></div></div>
+      <div class="glass" id="views" role="group" aria-label="Camera">
+        <button data-v="3d" aria-pressed="true">◈ <span>3D View</span></button>
+        <button data-v="top" aria-pressed="false">▣ <span>Top View</span></button>
+        <button data-v="side" aria-pressed="false">▤ <span>Side View</span></button>
+        <button data-v="explode" aria-pressed="false">❖ <span>Explode View</span></button>
+      </div>
+      <div class="glass" id="live"></div>
+      <div class="glass" id="schsrc"><button data-src="tpl" aria-pressed="true">Standard pack</button><button data-src="lab" aria-pressed="false">My Lab drawing</button><button id="schApply" hidden>Apply drawing to pack</button></div>
+      <div class="glass" id="modes" role="group" aria-label="View"><button data-m="3d" aria-pressed="true">3D Pack</button><button data-m="circuit" aria-pressed="false">Pack Circuit</button><button data-m="lab" aria-pressed="false">Circuit Lab</button></div>
+      <div class="glass" id="edit"><button class="x" id="editX" aria-label="Close editor">×</button><h3 id="editT"></h3>
+        <div class="simrow"><input type="range" id="editR"><input type="number" id="editN"><span id="editU" class="num"></span></div>
+        <div id="editH" style="font-size:12px;opacity:.8"></div></div>
+    </section>
+
+    <section class="panel results" id="results">
+      <h2>Real-time Simulation Results</h2>
+      <div style="margin:0 0 8px"><button id="simExport" type="button">Export simulation CSV</button></div>
+      <div class="tabs" role="tablist" id="rtabs">
+        <button role="tab" aria-selected="false" data-r="elec">Electrical</button>
+        <button role="tab" aria-selected="true" data-r="therm">Thermal</button>
+        <button role="tab" aria-selected="false" data-r="soc">SOC</button>
+        <button role="tab" aria-selected="false" data-r="cost">Cost</button>
+      </div>
+      <div class="pane">
+        <div class="res-tab" data-rp="elec" hidden>
+          <div class="card"><h4>Pack voltage (V)<span><i><b class="dot" style="background:#1c6ee0"></b>Terminal</i></span></h4><canvas class="ch" id="chV"></canvas></div>
+          <div class="card"><h4>Pack current (A)<span><i><b class="dot" style="background:#12905a"></b>Solar in</i><i><b class="dot" style="background:#e5762f"></b>Load out</i></span></h4><canvas class="ch" id="chI"></canvas></div>
+          <div class="card"><h4>RC polarization voltage (mV)<span><i><b class="dot" style="background:#8a5cf5"></b>V across R1‖C1</i></span></h4><canvas class="ch" id="chRC"></canvas></div>
+          <div class="stats" id="elecStats"></div>
+        </div>
+        <div class="res-tab" data-rp="therm">
+          <div class="card"><h4>Temperature distribution (°C)<span id="hmTime" class="num"></span></h4><canvas class="hm" id="hm"></canvas></div>
+          <div class="card"><h4>Pack temperature vs time<span><i><b class="dot" style="background:#e5412d"></b>Pack</i><i><b class="dot" style="background:#8a9bb5"></b>Ambient</i></span></h4><canvas class="ch" id="chT"></canvas></div>
+          <div class="card"><h4>SOC over 24 hours<span><i><b class="dot" style="background:#f0a219"></b>Solar</i><i><b class="dot" style="background:#1c6ee0"></b>Load</i><i><b class="dot" style="background:#12905a"></b>SOC</i></span></h4><canvas class="ch" id="chS1"></canvas></div>
+        </div>
+        <div class="res-tab" data-rp="soc" hidden>
+          <div class="card"><h4>State of charge (%)<span><i><b class="dot" style="background:#12905a"></b>SOC</i><i><b class="dot" style="background:#cf3a34"></b>DoD floor</i></span></h4><canvas class="ch" id="chS2" style="height:190px"></canvas></div>
+          <div class="stats" id="socStats"></div>
+        </div>
+        <div class="res-tab" data-rp="cost" hidden>
+          <div class="card"><h4>Cost breakdown<span id="costTot" class="num"></span></h4><div class="bars" id="costBars"></div></div>
+          <div class="stats" id="costStats"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="validation-panel" id="externalValidation">
+      <h2>External SOC Comparison — Reference Battery Data</h2>
+      <p class="validation-note">Upload a CSV containing an actual reference battery SOC (%) time series. PV power (kW), energy (kWh), and irradiance columns are not SOC and must not be used as SOC references. Compare only compatible reference SOC data; this tool does not fabricate values.</p>
+      <div class="validation-grid">
+        <div class="validation-controls">
+          <label for="samCsv">SAM reference CSV</label>
+          <input type="file" id="samCsv" accept=".csv,text/csv" />
+          <label for="samSocCol">Reference SOC column</label>
+          <select id="samSocCol" disabled><option>Upload CSV first</option></select>
+          <label for="samSample">Studio SOC sample point within each hour</label>
+          <select id="samSample"><option value="end">End of hour</option><option value="start">Start of hour</option></select>
+          <button id="samValidate" disabled>Compare Reference</button>
+          <button id="samDownload" disabled>Download Validation CSV</button>
+          <div id="samValidationMsg" class="validation-note">Awaiting CSV data. Ensure the export contains hourly SOC values for the same period.</div>
+        </div>
+        <div>
+          <div class="validation-metrics" id="samMetrics">
+            <div class="validation-metric"><small>SOC MAE</small><b>—</b></div>
+            <div class="validation-metric"><small>SOC RMSE</small><b>—</b></div>
+            <div class="validation-metric"><small>Maximum error</small><b>—</b></div>
+            <div class="validation-metric"><small>Compared points</small><b>—</b></div>
+          </div>
+          <canvas class="validation-chart" id="samChart" width="900" height="280" style="margin-top:10px"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="bottom">
+    <section class="panel comps">
+      <h3 class="chead">Components <small style="font:400 12px var(--f-body);color:var(--muted)">drag onto the 3D view or press Add</small></h3>
+      <div id="ctabs" role="tablist"></div>
+      <div id="cards"></div>
+    </section>
+    <section class="panel">
+      <h3 class="chead">Current Design Metrics <span class="pill" id="metricPill">Within Limits</span></h3>
+      <div class="rows" id="metrics"></div>
+    </section>
+    <section class="panel">
+      <h3 class="chead">Constraint Status</h3>
+      <div class="rows" id="cons" style="padding-top:2px"></div>
+    </section>
+    <section class="panel">
+      <div class="actions">
+        <button class="btn primary" id="run">▶ Run Simulation</button>
+        <button class="btn" id="cmpBtn">Compare Designs (A, B, C)</button>
+        <button class="btn" id="decBtn">Decide: rank, validate, sweep</button>
+        <p id="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="modal" id="cmpModal" hidden><div class="sheet" role="dialog" aria-labelledby="cmpT">
+  <header><h2 id="cmpT">Compare Designs</h2><button data-close aria-label="Close">×</button></header>
+  <div class="body"><p class="hint" style="font-size:13.5px">Each slot holds a full design. Save the current design into a slot, or load a slot back into the studio. Every column is simulated with the same load and weather.</p>
+  <div class="scroll-x"><div class="cmp" id="cmpGrid"></div></div></div>
+</div></div>
+
+<div class="modal" id="resModal" hidden><div class="sheet" role="dialog" aria-labelledby="resT">
+  <header><h2 id="resT">Design Results</h2><button data-close aria-label="Close">×</button></header>
+  <div class="body" id="resBody"></div>
+</div></div>
+
+<div class="modal" id="decModal" hidden><div class="sheet" role="dialog" aria-labelledby="decT" style="max-width:980px">
+  <header><h2 id="decT">Decision Engine</h2><button data-close aria-label="Close">×</button></header>
+  <div class="body"><div id="decTabs" class="dtabs"></div><div id="decBody"></div>
+  <div class="dact"><button class="btn" id="dCsv">Export CSV</button><button class="btn" id="dHtml">Download report (HTML)</button><button class="btn" id="dPdf">Print / Save PDF</button></div></div></div></div>
+<style>.dtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.dtabs button{padding:6px 12px;border-radius:99px;border:1px solid var(--line,#8886);background:none;color:inherit;cursor:pointer}.dtabs button[aria-pressed=true]{background:var(--accent,#2563eb);color:#fff}.dact{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.dt{width:100%;border-collapse:collapse;font-size:13px}.dt th,.dt td{padding:6px 8px;border-bottom:1px solid #8884;text-align:left}.dt .g{color:#16a34a;font-weight:600}.dt .r{color:#dc2626;font-weight:600}.dt .y{color:#d97706;font-weight:600}.rec{border:1px solid #16a34a88;border-radius:10px;padding:12px;margin:10px 0}.wts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.wts input{width:56px}@media print{body>*:not(#decModal){display:none!important}#decModal{position:static!important;display:block!important}.dtabs,.dact,#decModal header button{display:none!important}}</style>
+<div class="modal" id="helpModal" hidden><div class="sheet" role="dialog" aria-labelledby="helpT" style="max-width:720px">
+  <header><h2 id="helpT">How the simulation works</h2><button data-close aria-label="Close">×</button></header>
+  <div class="body" style="font-size:14px;gap:10px">
+    <p style="margin:0">A one-minute time step model runs your design for four days and plots the last one. It is a lumped model for sizing studies, not a certified design tool.</p>
+    <ul class="adv">
+      <li><b>Solar:</b> charging current follows a half-sine from 06:00 to 18:00, peaking at your set current, then limited by the BMS (0.5C per cell) and tapered above 95% SOC.</li>
+      <li><b>Load:</b> constant power from the start time for the runtime. The BMS cuts the load at your max DoD. Fans add 3 W while running; a BMS draws a small standby current.</li>
+      <li><b>Electrical:</b> open-circuit voltage by chemistry and SOC, plus internal and connector resistance that rises when cold.</li>
+      <li><b>Thermal:</b> one thermal mass for the pack. Heat comes from I²R losses and sunlight on the top surface; it leaves by convection. Enclosures, heat sinks, fans, airflow and shade change those numbers. Inner cells run warmer than edge cells.</li>
+      <li><b>Circuit:</b> each cell is a Thevenin model: an open-circuit voltage source, series resistor R0 and an R1‖C1 polarization pair. The pack adds a shunt resistor, fuse, bus capacitor with a precharge resistor, and optional balancing resistors that bleed each series group near full charge. Click any part in the Circuit view to edit it.</li>
+      <li><b>Circuit Lab:</b> place resistors, capacitors, inductors, cells, sources, switches, fuses and diodes on a grid, wire them, and the lab solves the circuit over time. Start from a template or load your own pack design. <b>Apply to pack</b> reads the fuse, shunt, bus capacitor, R1‖C1 pair, balancing resistor, cell and load from your drawing and uses their values in the pack design. <b>Show in Pack Circuit</b> displays your drawing with live pack values.</li>
+      <li><b>Checks:</b> cell voltage window, charge and discharge C-rate, cell temperature, daily energy (including unmet load), budget and circuit protection (fuse size, inrush current, balancing resistor power).</li>
+      <li><b>Life:</b> a rough cycle-life estimate that scales with depth of discharge and average temperature.</li>
+    </ul>
+  </div>
+</div></div>
+
+<script src="script.js"></script>
+
+</body></html>
