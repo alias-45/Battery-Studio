@@ -23,4 +23,4 @@ Open `index.html` in a browser (internet needed for three.js and fonts). No buil
 To use: Load & Solar tab, upload the hourly PV file, then set PV scale factor to about 0.32 (160 W studio array / about 0.5 kW SAM array). Then upload the SOC file as the reference and compare.
 
 ## Limitations
-Preliminary design and education only. Results are model estimates with assumed thermal, cost and 20 Ah cell values. No lab validation has been done. The SAM SOC comparison is meaningful only if SAM's battery and load settings match the studio's.
+Preliminary design and education only. Results are model estimates with assumed thermal, cost and 20 Ah cell values. The SAM SOC comparison is meaningful only if SAM's battery and load settings match the studio's.
